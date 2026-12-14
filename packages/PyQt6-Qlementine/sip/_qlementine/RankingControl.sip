@@ -38,6 +38,15 @@ signals:
     void halfStepsEnabledChanged();
     void readOnlyChanged();
     void clearEnabledChanged();
+
+protected:
+    virtual void paintEvent(QPaintEvent* evt);
+    virtual void mouseMoveEvent(QMouseEvent* evt);
+    virtual void mousePressEvent(QMouseEvent* evt);
+    virtual void leaveEvent(QEvent* evt);
+    virtual void keyPressEvent(QKeyEvent* evt);
+    virtual void focusInEvent(QFocusEvent* evt);
+    virtual void focusOutEvent(QFocusEvent* evt);
 };
 
 };

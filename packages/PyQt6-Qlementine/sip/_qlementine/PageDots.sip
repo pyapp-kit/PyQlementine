@@ -26,6 +26,13 @@ public slots:
 signals:
     void countChanged();
     void currentIndexChanged();
+
+protected:
+    virtual void paintEvent(QPaintEvent* evt);
+    virtual void mousePressEvent(QMouseEvent* evt);
+    virtual void keyPressEvent(QKeyEvent* evt);
+    virtual void focusInEvent(QFocusEvent* evt);
+    virtual void focusOutEvent(QFocusEvent* evt);
 };
 
 };

@@ -85,6 +85,16 @@ signals:
     void menuRequested(const QPoint& globalPos);
     void moveRequested();
     void doubleClicked();
+
+protected:
+    virtual bool event(QEvent* evt);
+    virtual void paintEvent(QPaintEvent* evt);
+    virtual void resizeEvent(QResizeEvent* evt);
+    virtual void mousePressEvent(QMouseEvent* evt);
+    virtual void mouseMoveEvent(QMouseEvent* evt);
+    virtual void mouseReleaseEvent(QMouseEvent* evt);
+    virtual void mouseDoubleClickEvent(QMouseEvent* evt);
+    virtual void leaveEvent(QEvent* evt);
 };
 
 };

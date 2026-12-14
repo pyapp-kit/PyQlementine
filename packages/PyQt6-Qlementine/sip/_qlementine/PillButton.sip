@@ -25,6 +25,9 @@ public slots:
 
 signals:
     void badgeVisibleChanged();
+
+protected:
+    virtual void paintEvent(QPaintEvent* e);
 };
 
 };

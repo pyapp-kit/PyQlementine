@@ -2202,3 +2202,27 @@ def test_paint_new_widgets(qlementine_app: QApplication, qtbot: QtBot, factory) 
     qtbot.waitExposed(widget)
     assert not widget.grab().isNull()
     widget.close()
+
+
+@pytest.mark.parametrize(
+    ("cls", "setup"),
+    [
+        (Qlementine.PillButton, lambda w: w.setText("Pill")),
+        (Qlementine.PageDots, lambda w: w.setCount(4)),
+        (Qlementine.RankingControl, lambda w: w.setValue(3)),
+    ],
+    ids=["PillButton", "PageDots", "RankingControl"],
+)
+def test_subclass_super_paint_event(qlementine_app: QApplication, cls, setup) -> None:
+    """A subclass calling `super().paintEvent()` gets the widget's own painting."""
+
+    class Sub(cls):
+        def paintEvent(self, event) -> None:
+            super().paintEvent(event)
+
+    images = []
+    for widget in (cls(), Sub()):
+        setup(widget)
+        widget.resize(120, 40)
+        images.append(widget.grab().toImage())
+    assert images[0] == images[1]

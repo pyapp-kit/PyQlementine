@@ -39,6 +39,11 @@ signals:
     void currentIndexChanged();
     void autoCompactWidthChanged();
     void contentFooterWidgetChanged();
+
+protected:
+    virtual void resizeEvent(QResizeEvent* e);
+    virtual void showEvent(QShowEvent* e);
+    virtual bool eventFilter(QObject* watched, QEvent* e);
 };
 
 };

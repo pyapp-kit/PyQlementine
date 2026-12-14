@@ -50,6 +50,12 @@ signals:
 protected:
     virtual int itemAtPos(const QPoint& pos) const;
     virtual bool canSelectItem(int index) const;
+
+    virtual void keyPressEvent(QKeyEvent* e);
+    virtual void mouseReleaseEvent(QMouseEvent* e);
+    virtual void wheelEvent(QWheelEvent* e);
+    virtual void paintEvent(QPaintEvent* e);
+    virtual bool event(QEvent* e);
 };
 
 };

@@ -81,6 +81,14 @@ signals:
     void primaryButtonClicked();
     void secondaryButtonClicked();
     void closeButtonClicked();
+
+protected:
+    virtual void showEvent(QShowEvent* evt);
+    virtual void hideEvent(QHideEvent* evt);
+    virtual void paintEvent(QPaintEvent* evt);
+    virtual void resizeEvent(QResizeEvent* evt);
+    virtual void changeEvent(QEvent* evt);
+    virtual bool eventFilter(QObject* watched, QEvent* evt);
 };
 
 };

@@ -22,6 +22,11 @@ public slots:
 
 signals:
     void descriptionChanged();
+
+protected:
+    virtual void changeEvent(QEvent* e);
+    virtual void resizeEvent(QResizeEvent* e);
+    virtual void showEvent(QShowEvent* e);
 };
 
 };

@@ -32,6 +32,11 @@ signals:
     void minimumChanged();
     void maximumChanged();
     void valueChanged();
+
+protected:
+    virtual void paintEvent(QPaintEvent* evt);
+    virtual void showEvent(QShowEvent* evt);
+    virtual void hideEvent(QHideEvent* evt);
 };
 
 };

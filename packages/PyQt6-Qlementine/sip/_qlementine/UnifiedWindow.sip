@@ -30,6 +30,10 @@ public:
 
     QWidget* leadingWidget() const;
     void setLeadingWidget(QWidget* widget /Transfer/);
+
+protected:
+    virtual bool event(QEvent* evt);
+    virtual void paintEvent(QPaintEvent* evt);
 };
 
 };

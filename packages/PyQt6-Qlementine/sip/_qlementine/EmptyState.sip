@@ -29,6 +29,9 @@ signals:
     void iconSizeChanged();
     void titleChanged();
     void descriptionChanged();
+
+protected:
+    virtual void childEvent(QChildEvent* evt);
 };
 
 };
