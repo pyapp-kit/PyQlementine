@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from _qt_compat import QApplication, QColor, QJsonDocument, Qlementine, QSize
+from _qt_compat import QApplication, QColor, QJsonDocument, Qlementine, QSize, Qt
 
 if TYPE_CHECKING:
     from pytestqt.qtbot import QtBot
@@ -136,6 +136,51 @@ def test_theme_from_json_path_dark(qapp: QApplication) -> None:
 def test_theme_make_light_dark(qapp: QApplication) -> None:
     assert Theme.makeLight().meta.name == "Light"
     assert Theme.makeDark().meta.name == "Dark"
+
+
+def test_theme_make_legacy_dark(qapp: QApplication) -> None:
+    theme = Theme.makeLegacyDark()
+    assert theme.meta.name == "Legacy Dark"
+    assert theme != Theme.makeDark()
+
+
+def test_theme_from_json_string(qapp: QApplication) -> None:
+    theme = Theme.fromJsonString((THEMES_DIR / "dark.json").read_text())
+    assert theme.meta.name == "Dark"
+    assert theme.backgroundColorMain1 == QColor("#1f2127")
+
+
+def test_theme_from_json_string_invalid(qapp: QApplication) -> None:
+    with pytest.raises(ValueError, match="Failed to load theme"):
+        Theme.fromJsonString("not json")
+
+
+def test_theme_with_accent_color(qapp: QApplication) -> None:
+    base = Theme.makeLight()
+    accent = QColor("#ff0000")
+    themed = base.withAccentColor(accent)
+    assert themed.primaryColor == accent
+    assert themed.primaryColorHovered != base.primaryColorHovered
+    # the original theme is left untouched
+    assert base.primaryColor != accent
+    assert base == Theme.makeLight()
+
+
+def test_theme_title_bar_and_icon_fields(qapp: QApplication) -> None:
+    theme = Theme()
+    assert theme.titleBarForegroundColor.isValid()
+    assert theme.titleBarBorderColor.isValid()
+    assert theme.titleBarHeight == 32
+    assert theme.iconBoldness == 0.0
+    theme.titleBarHeight = 40
+    theme.iconBoldness = 0.5
+    theme.titleBarForegroundColor = QColor("#123456")
+    theme.titleBarBorderColor = QColor("#654321")
+    assert theme.titleBarHeight == 40
+    assert theme.iconBoldness == 0.5
+    assert theme.titleBarForegroundColor == QColor("#123456")
+    assert theme.titleBarBorderColor == QColor("#654321")
+    assert theme != Theme()
 
 
 def test_theme_from_json_path_nonexistent(qapp: QApplication) -> None:
@@ -325,3 +370,21 @@ def test_theme_manager_theme_count_changed_signal(qtbot: QtBot) -> None:
     t.meta.name = "New"
     with qtbot.waitSignal(tm.themeCountChanged):
         tm.addTheme(t)
+
+
+def test_theme_manager_use_system_accent_color(qtbot: QtBot) -> None:
+    style = QlementineStyle()
+    mgr = ThemeManager(style)
+    mgr.addTheme(Theme.makeLight())
+    mgr.setCurrentTheme("Light")
+    assert mgr.useSystemAccentColor() is False
+    with qtbot.waitSignal(mgr.useSystemAccentColorChanged):
+        mgr.setUseSystemAccentColor(True)
+    assert mgr.useSystemAccentColor() is True
+    mgr.setUseSystemAccentColor(False)
+    assert style.theme().primaryColor == Theme.makeLight().primaryColor
+
+
+def test_theme_manager_system_color_scheme(qapp: QApplication) -> None:
+    assert isinstance(ThemeManager.systemColorScheme(), Qt.ColorScheme)
+    assert ThemeManager().systemColorSchemeChanged is not None

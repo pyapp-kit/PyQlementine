@@ -14,6 +14,10 @@ SVG_CONTENT = (
     "<circle cx='8' cy='8' r='6'/></svg>"
 )
 SVG_BYTES = QtCore.QByteArray(SVG_CONTENT.encode("utf-8"))
+SVG_STROKE_CONTENT = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
+    "<path d='M3 8h10' fill='none' stroke='#000' stroke-width='1'/></svg>"
+)
 
 
 def test_icon_theme_single_color():
@@ -79,6 +83,27 @@ def test_make_icon_from_svg_data_with_theme(qapp):
     icon = Qlementine.utils.makeIconFromSvgData(SVG_BYTES, theme, QSize(24, 24))
     assert isinstance(icon, QIcon)
     assert not icon.isNull()
+
+
+def test_make_icon_from_svg_boldness(qapp, tmp_path):
+    svg_file = tmp_path / "icon.svg"
+    svg_file.write_text(SVG_STROKE_CONTENT)
+    theme = IconTheme(QColor(255, 0, 0))
+    size = QSize(16, 16)
+    regular = Qlementine.utils.makeIconFromSvg(str(svg_file), theme, size)
+    bold = Qlementine.utils.makeIconFromSvg(str(svg_file), theme, size, 2.0)
+    assert not bold.isNull()
+    assert bold.pixmap(size).toImage() != regular.pixmap(size).toImage()
+
+
+def test_make_icon_from_svg_data_boldness(qapp):
+    theme = IconTheme(QColor(255, 0, 0))
+    size = QSize(16, 16)
+    data = QtCore.QByteArray(SVG_STROKE_CONTENT.encode("utf-8"))
+    regular = Qlementine.utils.makeIconFromSvgData(data, theme, size)
+    bold = Qlementine.utils.makeIconFromSvgData(data, theme, size, boldness=2.0)
+    assert not bold.isNull()
+    assert bold.pixmap(size).toImage() != regular.pixmap(size).toImage()
 
 
 def test_make_icon_from_svg_data_default_size(qapp):

@@ -31,7 +31,7 @@ void drawRoundedTriangle(QPainter* p, const QRectF& rect, qreal radius = 0.);
 void drawCheckerboard(QPainter* p, const QRectF& rect, const QColor& darkColor, const QColor& lightColor, qreal cellWidth);
 
 void drawProgressBarValueRect(QPainter* p, const QRect& rect, const QColor& color, qreal min, qreal max, qreal value,
-    qreal radius = 0., bool inverted = false);
+    qreal radius = 0., bool inverted = false, Qt::Orientation orientation = Qt::Horizontal);
 
 void drawColorMark(QPainter* p, const QRect& rect, const QColor& color, const QColor& borderColor, int borderWidth = 1);
 void drawColorMarkBorder(QPainter* p, const QRect& rect, const QColor& borderColor, int borderWidth);
@@ -62,7 +62,8 @@ void drawGripIndicator(const QRect& rect, QPainter* p, const QColor& color, Qt::
 int getTickInterval(int tickInterval, int singleStep, int pageStep, int min, int max, int sliderLength);
 
 void drawSliderTickMarks(QPainter* p, const QRect& tickmarksRect, const QColor& tickColor,
-    int min, int max, int interval, int tickThickness, int singleStep, int pageStep);
+    int min, int max, int interval, int tickThickness, int singleStep, int pageStep,
+    Qt::Orientation orientation = Qt::Horizontal, bool upsideDown = false);
 
 void drawDialTickMarks(QPainter* p, const QRect& tickmarksRect, const QColor& tickColor,
     int min, int max, int tickThickness, int tickLength, int singleStep, int pageStep, int minArcLength);
@@ -73,9 +74,13 @@ void drawDial(QPainter* p, const QRect& rect, int min, int max, double value,
     int grooveThickness, int markLength, int markThickness);
 
 QPainterPath getTabPath(const QRect& rect, const RadiusesF& radiuses);
+QPainterPath getTrapezoidTabPath(const QRect& rect, qreal slant, qreal radius);
 void drawTab(QPainter* p, const QRect& rect, const RadiusesF& radiuses, const QColor& bgColor,
     bool drawShadow = false, const QColor& shadowColor = QColor(0, 0, 0));
+void drawTab(QPainter* p, const QPainterPath& path, const QColor& bgColor,
+    bool drawShadow = false, const QColor& shadowColor = QColor(0, 0, 0));
 void drawTabShadow(QPainter* p, const QRect& rect, const RadiusesF& radius, const QColor& color);
+void drawTabShadow(QPainter* p, const QPainterPath& path, const QColor& color);
 
 void drawRadioButton(QPainter* p, const QRect& rect, const QColor& bgColor, const QColor& borderColor,
     const QColor& fgColor, qreal borderWidth, qreal progress);
@@ -97,6 +102,7 @@ QRect drawIcon(const QRect& rect, QPainter* p, const QIcon& icon, MouseState mou
     const QWidget* widget, bool colorize = false, const QColor& color = QColor());
 
 QPixmap makeClearButtonPixmap(const QSize& size, const QColor& color);
+QPixmap makeCloseButtonPixmap(const QSize& size, const QColor& color);
 QPixmap makeCheckPixmap(const QSize& size, const QColor& color);
 QPixmap makeCalendarPixmap(const QSize& size, const QColor& color);
 QPixmap makeDoubleArrowRightPixmap(const QSize& size, const QColor& color);

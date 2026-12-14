@@ -13,6 +13,7 @@
 #include <oclero/qlementine/utils/RadiusesF.hpp>
 #include <oclero/qlementine/utils/BadgeUtils.hpp>
 #include <oclero/qlementine/utils/ColorUtils.hpp>
+#include <oclero/qlementine/utils/DropShadowUtils.hpp>
 #include <oclero/qlementine/utils/FontUtils.hpp>
 #include <oclero/qlementine/utils/GeometryUtils.hpp>
 #include <oclero/qlementine/utils/IconUtils.hpp>
@@ -39,20 +40,33 @@
 #include <oclero/qlementine/widgets/ColorButton.hpp>
 #include <oclero/qlementine/widgets/ColorEditor.hpp>
 #include <oclero/qlementine/widgets/CommandLinkButton.hpp>
+#include <oclero/qlementine/widgets/EmptyState.hpp>
 #include <oclero/qlementine/widgets/Expander.hpp>
+#include <oclero/qlementine/widgets/FlowLayout.hpp>
+#include <oclero/qlementine/widgets/GroupBox.hpp>
+#include <oclero/qlementine/widgets/IconSelector.hpp>
 #include <oclero/qlementine/widgets/IconWidget.hpp>
 #include <oclero/qlementine/widgets/Label.hpp>
 #include <oclero/qlementine/widgets/LineEdit.hpp>
+#include <oclero/qlementine/widgets/LoadingRing.hpp>
 #include <oclero/qlementine/widgets/LoadingSpinner.hpp>
 #include <oclero/qlementine/widgets/Menu.hpp>
 #include <oclero/qlementine/widgets/NavigationBar.hpp>
+#include <oclero/qlementine/widgets/NavigationSidebar.hpp>
+#include <oclero/qlementine/widgets/NavigationView.hpp>
 #include <oclero/qlementine/widgets/NotificationBadge.hpp>
+#include <oclero/qlementine/widgets/PageDots.hpp>
+#include <oclero/qlementine/widgets/PillButton.hpp>
 #include <oclero/qlementine/widgets/PlainTextEdit.hpp>
 #include <oclero/qlementine/widgets/Popover.hpp>
 #include <oclero/qlementine/widgets/PopoverButton.hpp>
+#include <oclero/qlementine/widgets/RankingControl.hpp>
 #include <oclero/qlementine/widgets/RoundedFocusFrame.hpp>
 #include <oclero/qlementine/widgets/SegmentedControl.hpp>
+#include <oclero/qlementine/widgets/Sheet.hpp>
 #include <oclero/qlementine/widgets/StatusBadgeWidget.hpp>
 #include <oclero/qlementine/widgets/Switch.hpp>
+#include <oclero/qlementine/widgets/TitleBar.hpp>
+#include <oclero/qlementine/widgets/UnifiedWindow.hpp>
 
 #endif

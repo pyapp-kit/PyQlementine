@@ -74,6 +74,24 @@ def test_set_theme(qapp: QApplication) -> None:
     assert style.theme().borderRadius == 20.0
 
 
+def test_set_theme_json_string(qtbot: QtBot) -> None:
+    style = QlementineStyle()
+    dark = Theme.makeDark()
+    json = bytes(dark.toJson().toJson()).decode()
+    with qtbot.waitSignal(style.themeChanged):
+        style.setThemeJsonString(json)
+    theme = style.theme()
+    assert theme.meta.name == "Dark"
+    assert theme.backgroundColorMain1 == dark.backgroundColorMain1
+
+
+def test_tool_tip_matches_theme(qapp: QApplication) -> None:
+    style = QlementineStyle()
+    assert style.toolTipMatchesTheme() is True
+    style.setToolTipMatchesTheme(False)
+    assert style.toolTipMatchesTheme() is False
+
+
 def test_trigger_complete_repaint(qapp: QApplication) -> None:
     """Just verify it doesn't crash."""
     style = QlementineStyle()
@@ -207,6 +225,10 @@ def test_theme_all_public_fields(qapp: QApplication) -> None:
     assert isinstance(theme.tabBarPaddingTop, int)
     assert isinstance(theme.tabBarTabMaxWidth, int)
     assert isinstance(theme.tabBarTabMinWidth, int)
+    assert isinstance(theme.titleBarHeight, int)
+    assert isinstance(theme.iconBoldness, float)
+    assert theme.titleBarForegroundColor.isValid()
+    assert theme.titleBarBorderColor.isValid()
 
 
 # ============================================================

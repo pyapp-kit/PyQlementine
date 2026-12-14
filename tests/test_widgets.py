@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import gc
 from typing import TYPE_CHECKING
 
+import pytest
 from _qt_compat import (
     QAction,
     QApplication,
@@ -15,6 +17,8 @@ from _qt_compat import (
     QPointF,
     QSize,
     Qt,
+    QTimer,
+    QtWidgets,
     QWidget,
 )
 
@@ -1295,3 +1299,906 @@ def test_navigation_bar_current_index_changed_signal(qtbot: QtBot) -> None:
     nb.addItem("B")
     with qtbot.waitSignal(nb.currentIndexChanged):
         nb.setCurrentIndex(1)
+
+
+# ============================================================
+# AbstractItemListWidget (1.6 additions)
+# ============================================================
+
+
+class _PickySegmentedControl(Qlementine.SegmentedControl):
+    def canSelectItem(self, index: int) -> bool:
+        return index != 1
+
+    def indexes(self) -> tuple[int, int, int]:
+        return self.focusedIndex(), self.pressedIndex(), self.itemAtPos(QPoint(-5, -5))
+
+
+def test_item_list_has_keyboard_focus(qapp: QApplication) -> None:
+    sc = Qlementine.SegmentedControl()
+    sc.addItem("A")
+    assert sc.hasKeyboardFocus() is False
+
+
+def test_item_list_can_select_item_override(qapp: QApplication) -> None:
+    sc = _PickySegmentedControl()
+    for text in "ABC":
+        sc.addItem(text)
+    sc.setCurrentIndex(1)
+    assert sc.currentIndex() == 0
+    sc.setCurrentIndex(2)
+    assert sc.currentIndex() == 2
+    assert sc.indexes() == (2, -1, -1)
+    sc.updateFocusFrame()
+
+
+# ============================================================
+# EmptyState
+# ============================================================
+
+
+def test_empty_state_defaults(qapp: QApplication) -> None:
+    es = Qlementine.EmptyState()
+    assert es.icon().isNull()
+    assert es.iconSize() == QSize(48, 48)
+    assert es.title() == ""
+    assert es.description() == ""
+
+
+def test_empty_state_setters_and_signals(qtbot: QtBot) -> None:
+    es = Qlementine.EmptyState()
+    qtbot.addWidget(es)
+    pixmap = QtWidgets.QApplication.style().standardPixmap(
+        QtWidgets.QStyle.StandardPixmap.SP_FileIcon
+    )
+    with qtbot.waitSignal(es.iconChanged):
+        es.setIcon(QIcon(pixmap))
+    with qtbot.waitSignal(es.iconSizeChanged):
+        es.setIconSize(QSize(64, 64))
+    with qtbot.waitSignal(es.titleChanged):
+        es.setTitle("Nothing here")
+    with qtbot.waitSignal(es.descriptionChanged):
+        es.setDescription("Add an item to get started")
+    assert not es.icon().isNull()
+    assert es.iconSize() == QSize(64, 64)
+    assert es.title() == "Nothing here"
+    assert es.description() == "Add an item to get started"
+
+
+# ============================================================
+# FlowLayout
+# ============================================================
+
+
+def _flow_layout(count: int) -> tuple[QWidget, Qlementine.FlowLayout]:
+    host = QWidget()
+    layout = Qlementine.FlowLayout(host)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setHorizontalSpacing(0)
+    layout.setVerticalSpacing(0)
+    for i in range(count):
+        # plain frames: styles may shrink the layout rect of buttons
+        frame = QtWidgets.QFrame()
+        frame.setObjectName(f"f{i}")
+        frame.setFixedSize(60, 20)
+        layout.addWidget(frame)
+    return host, layout
+
+
+def test_flow_layout_defaults(qapp: QApplication) -> None:
+    layout = Qlementine.FlowLayout()
+    assert layout.count() == 0
+    assert layout.horizontalSpacing() == -1
+    assert layout.verticalSpacing() == -1
+    assert layout.hasHeightForWidth() is True
+    assert layout.itemAt(0) is None
+
+
+def test_flow_layout_spacing(qapp: QApplication) -> None:
+    layout = Qlementine.FlowLayout()
+    layout.setHorizontalSpacing(7)
+    layout.setVerticalSpacing(3)
+    assert layout.horizontalSpacing() == 7
+    assert layout.verticalSpacing() == 3
+
+
+def test_flow_layout_wraps_items(qtbot: QtBot) -> None:
+    host, layout = _flow_layout(4)
+    qtbot.addWidget(host)
+    assert layout.count() == 4
+    assert layout.heightForWidth(1000) == 20
+    # only two 60px wide items fit in 130px: two rows
+    assert layout.heightForWidth(130) == 40
+    assert layout.sizeHint().isValid()
+    assert layout.minimumSize() == QSize(60, 20)
+
+
+def test_flow_layout_item_at_take_at(qtbot: QtBot) -> None:
+    host, layout = _flow_layout(3)
+    qtbot.addWidget(host)
+    assert layout.itemAt(1).widget().objectName() == "f1"
+    item = layout.takeAt(0)
+    assert item.widget().objectName() == "f0"
+    assert layout.count() == 2
+    assert layout.itemAt(0).widget().objectName() == "f1"
+
+
+def test_flow_layout_add_item(qtbot: QtBot) -> None:
+    host = QWidget()
+    qtbot.addWidget(host)
+    layout = Qlementine.FlowLayout(host)
+    layout.addItem(QtWidgets.QSpacerItem(10, 10))
+    gc.collect()
+    assert layout.count() == 1
+    assert layout.itemAt(0).sizeHint() == QSize(10, 10)
+
+
+# ============================================================
+# GroupBox
+# ============================================================
+
+
+def test_group_box_create(qapp: QApplication) -> None:
+    assert Qlementine.GroupBox().title() == ""
+    gb = Qlementine.GroupBox("Title")
+    assert gb.title() == "Title"
+    assert gb.description() == ""
+    assert gb.descriptionHeight(200) == 0
+
+
+def test_group_box_description(qtbot: QtBot) -> None:
+    gb = Qlementine.GroupBox("Title")
+    qtbot.addWidget(gb)
+    with qtbot.waitSignal(gb.descriptionChanged):
+        gb.setDescription("A longer description of the group. " * 4)
+    assert gb.description().startswith("A longer description")
+    assert 0 < gb.descriptionHeight(400) < gb.descriptionHeight(100)
+
+
+# ============================================================
+# IconSelector
+# ============================================================
+
+_ICON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
+    "<circle cx='8' cy='8' r='6'/></svg>"
+)
+
+
+def test_icon_selector_defaults(qapp: QApplication) -> None:
+    selector = Qlementine.IconSelector()
+    assert isinstance(selector, Qlementine.PopoverButton)
+    assert selector.iconPath() == ""
+    assert selector.iconDirectory() == ":/qlementine/icons/16"
+    assert selector.searchPlaceholderText() == "Search..."
+    assert selector.sizeHint().isValid()
+
+
+def test_icon_selector_select_icon(qtbot: QtBot, tmp_path) -> None:
+    icon_path = tmp_path / "circle.svg"
+    icon_path.write_text(_ICON_SVG)
+    selector = Qlementine.IconSelector()
+    qtbot.addWidget(selector)
+    with qtbot.waitSignal(selector.iconDirectoryChanged):
+        selector.setIconDirectory(str(tmp_path))
+    assert selector.iconDirectory() == str(tmp_path)
+    with qtbot.waitSignal(selector.iconPathChanged) as blocker:
+        selector.setIconPath(str(icon_path))
+    assert blocker.args == [str(icon_path)]
+    assert selector.iconPath() == str(icon_path)
+    assert not selector.icon().isNull()
+
+
+def test_icon_selector_search_placeholder(qtbot: QtBot) -> None:
+    selector = Qlementine.IconSelector()
+    qtbot.addWidget(selector)
+    with qtbot.waitSignal(selector.searchPlaceholderTextChanged):
+        selector.setSearchPlaceholderText("Find an icon")
+    assert selector.searchPlaceholderText() == "Find an icon"
+
+
+# ============================================================
+# LoadingRing
+# ============================================================
+
+
+def test_loading_ring_defaults(qapp: QApplication) -> None:
+    ring = Qlementine.LoadingRing()
+    assert ring.indeterminate() is True
+    assert (ring.minimum(), ring.maximum(), ring.value()) == (0, 100, 0)
+    assert ring.sizeHint().isValid()
+    assert ring.minimumSizeHint().isValid()
+
+
+def test_loading_ring_determinate(qtbot: QtBot) -> None:
+    ring = Qlementine.LoadingRing()
+    qtbot.addWidget(ring)
+    with qtbot.waitSignal(ring.indeterminateChanged):
+        ring.setIndeterminate(False)
+    with qtbot.waitSignal(ring.maximumChanged):
+        ring.setMaximum(50)
+    with qtbot.waitSignal(ring.valueChanged):
+        ring.setValue(20)
+    assert ring.indeterminate() is False
+    assert ring.value() == 20
+    # the value is clamped to the range
+    ring.setValue(500)
+    assert ring.value() == 50
+    with qtbot.waitSignal(ring.minimumChanged):
+        ring.setMinimum(10)
+    assert ring.minimum() == 10
+
+
+# ============================================================
+# NavigationSidebar
+# ============================================================
+
+
+def test_navigation_sidebar_defaults(qapp: QApplication) -> None:
+    sidebar = Qlementine.NavigationSidebar()
+    assert isinstance(sidebar, Qlementine.NavigationBar)
+    assert sidebar.compact() is False
+    assert sidebar.expandedWidth() == 0
+    assert sidebar.headerWidget() is None
+    assert sidebar.footerWidget() is None
+
+
+def test_navigation_sidebar_items(qapp: QApplication) -> None:
+    sidebar = Qlementine.NavigationSidebar()
+    home = sidebar.addItem("Home")
+    section = sidebar.addSection("Section")
+    docs = sidebar.addItem("Docs")
+    child = sidebar.addChildItem(docs, "Child", QIcon(), "3", "child-data")
+    separator = sidebar.addSeparator()
+    settings = sidebar.addBottomItem("Settings", itemData="settings")
+    bottom_separator = sidebar.addBottomSeparator()
+    assert [home, section, docs, child, separator, settings, bottom_separator] == list(
+        range(7)
+    )
+    assert sidebar.itemCount() == 7
+    assert sidebar.getItemText(child) == "Child"
+    assert sidebar.getItemBadge(child) == "3"
+    assert sidebar.getItemData(child) == "child-data"
+    assert sidebar.findItemIndex("settings") == settings
+    assert sidebar.sizeHint().isValid()
+
+    # sections and separators cannot be selected
+    assert sidebar.currentIndex() == home
+    sidebar.setCurrentIndex(section)
+    assert sidebar.currentIndex() == home
+    sidebar.setCurrentIndex(separator)
+    assert sidebar.currentIndex() == home
+    sidebar.setCurrentIndex(settings)
+    assert sidebar.currentIndex() == settings
+
+
+def test_navigation_sidebar_expand_item(qtbot: QtBot) -> None:
+    sidebar = Qlementine.NavigationSidebar()
+    qtbot.addWidget(sidebar)
+    parent = sidebar.addItem("Parent")
+    sidebar.addChildItem(parent, "Child")
+    assert sidebar.isItemExpanded(parent) is False
+    with qtbot.waitSignal(sidebar.itemExpandedChanged) as blocker:
+        sidebar.setItemExpanded(parent, True)
+    assert blocker.args == [parent]
+    assert sidebar.isItemExpanded(parent) is True
+
+
+def test_navigation_sidebar_remove_item(qtbot: QtBot) -> None:
+    sidebar = Qlementine.NavigationSidebar()
+    qtbot.addWidget(sidebar)
+    removed: list[int] = []
+    sidebar.itemAboutToBeRemoved.connect(removed.append)
+    first = sidebar.addItem("A")
+    parent = sidebar.addItem("B")
+    sidebar.addChildItem(parent, "C")
+    sidebar.removeItem(first)
+    assert removed == [first]
+    assert sidebar.itemCount() == 2
+    assert sidebar.getItemText(0) == "B"
+    # removing an item also removes its children
+    sidebar.removeItem(0)
+    assert sidebar.itemCount() == 0
+
+
+def test_navigation_sidebar_compact(qtbot: QtBot) -> None:
+    sidebar = Qlementine.NavigationSidebar()
+    qtbot.addWidget(sidebar)
+    with qtbot.waitSignal(sidebar.compactChanged):
+        sidebar.setCompact(True)
+    assert sidebar.compact() is True
+    sidebar.toggleCompact()
+    assert sidebar.compact() is False
+    with qtbot.waitSignal(sidebar.expandedWidthChanged):
+        sidebar.setExpandedWidth(300)
+    assert sidebar.expandedWidth() == 300
+
+
+def test_navigation_sidebar_header_footer(qtbot: QtBot) -> None:
+    sidebar = Qlementine.NavigationSidebar()
+    qtbot.addWidget(sidebar)
+    with qtbot.waitSignal(sidebar.headerWidgetChanged):
+        sidebar.setHeaderWidget(QtWidgets.QLabel("header"))
+    with qtbot.waitSignal(sidebar.footerWidgetChanged):
+        sidebar.setFooterWidget(QtWidgets.QLabel("footer"))
+    # the sidebar owns the widgets
+    gc.collect()
+    assert sidebar.headerWidget().text() == "header"
+    assert sidebar.footerWidget().text() == "footer"
+    assert sidebar.headerWidget().parent() is sidebar
+    sidebar.setHeaderWidget(None)
+    assert sidebar.headerWidget() is None
+
+
+# ============================================================
+# NavigationView
+# ============================================================
+
+
+def test_navigation_view_defaults(qapp: QApplication) -> None:
+    view = Qlementine.NavigationView()
+    assert isinstance(view.sidebar(), Qlementine.NavigationSidebar)
+    assert isinstance(view.stackedWidget(), QtWidgets.QStackedWidget)
+    assert view.currentIndex() == -1
+    assert view.currentPage() is None
+    assert view.autoCompactWidth() == 0
+    assert view.contentFooterWidget() is None
+
+
+def test_navigation_view_pages(qtbot: QtBot) -> None:
+    view = Qlementine.NavigationView()
+    qtbot.addWidget(view)
+    one = view.addPage(QtWidgets.QLabel("one"), "One")
+    two = view.addPage(QtWidgets.QLabel("two"), "Two", QIcon(), "9")
+    kid = view.addChildPage(two, QtWidgets.QLabel("kid"), "Kid")
+    bottom = view.addBottomPage(QtWidgets.QLabel("bottom"), "Bottom")
+    # the view owns the pages
+    gc.collect()
+    assert [one, two, kid, bottom] == [0, 1, 2, 3]
+    assert view.sidebar().itemCount() == 4
+    assert view.sidebar().getItemBadge(two) == "9"
+    assert view.stackedWidget().count() == 4
+    assert [view.page(i).text() for i in range(4)] == ["one", "two", "kid", "bottom"]
+    assert view.page(99) is None
+
+    assert view.currentIndex() == one
+    with qtbot.waitSignal(view.currentIndexChanged):
+        view.setCurrentIndex(two)
+    assert view.currentPage().text() == "two"
+    assert view.stackedWidget().currentWidget() is view.currentPage()
+    # selecting an item in the sidebar shows its page
+    view.sidebar().setCurrentIndex(bottom)
+    assert view.currentPage().text() == "bottom"
+
+    view.removePage(bottom)
+    assert view.sidebar().itemCount() == 3
+
+
+def test_navigation_view_auto_compact_and_footer(qtbot: QtBot) -> None:
+    view = Qlementine.NavigationView()
+    qtbot.addWidget(view)
+    with qtbot.waitSignal(view.autoCompactWidthChanged):
+        view.setAutoCompactWidth(500)
+    assert view.autoCompactWidth() == 500
+    with qtbot.waitSignal(view.contentFooterWidgetChanged):
+        view.setContentFooterWidget(QtWidgets.QPushButton("Apply"))
+    gc.collect()
+    assert view.contentFooterWidget().text() == "Apply"
+
+
+# ============================================================
+# PageDots
+# ============================================================
+
+
+def test_page_dots(qtbot: QtBot) -> None:
+    dots = Qlementine.PageDots()
+    qtbot.addWidget(dots)
+    assert (dots.count(), dots.currentIndex()) == (0, 0)
+    with qtbot.waitSignal(dots.countChanged):
+        dots.setCount(5)
+    with qtbot.waitSignal(dots.currentIndexChanged):
+        dots.setCurrentIndex(3)
+    assert (dots.count(), dots.currentIndex()) == (5, 3)
+    assert dots.sizeHint().width() > 0
+    assert dots.minimumSizeHint().isValid()
+    # the current index is clamped to the number of pages
+    dots.setCurrentIndex(99)
+    assert dots.currentIndex() == 4
+    dots.setCount(2)
+    assert dots.currentIndex() == 1
+
+
+# ============================================================
+# PillButton
+# ============================================================
+
+
+def test_pill_button_constructors(qapp: QApplication) -> None:
+    assert Qlementine.PillButton().text() == ""
+    assert Qlementine.PillButton("Text").text() == "Text"
+    parent = QWidget()
+    button = Qlementine.PillButton(QIcon(), "Icon", parent)
+    assert button.text() == "Icon"
+    assert button.parent() is parent
+
+
+def test_pill_button_badge(qtbot: QtBot) -> None:
+    button = Qlementine.PillButton("Inbox")
+    qtbot.addWidget(button)
+    assert button.isBadgeVisible() is False
+    with qtbot.waitSignal(button.badgeVisibleChanged):
+        button.setBadgeVisible(True)
+    assert button.isBadgeVisible() is True
+    assert button.sizeHint().isValid()
+    assert button.minimumSizeHint().isValid()
+
+
+# ============================================================
+# RankingControl
+# ============================================================
+
+
+def test_ranking_control_defaults(qapp: QApplication) -> None:
+    ranking = Qlementine.RankingControl()
+    assert ranking.maximum() == 5
+    assert ranking.value() == 0.0
+    assert ranking.placeholderValue() == 0.0
+    assert ranking.halfStepsEnabled() is False
+    assert ranking.readOnly() is False
+    assert ranking.clearEnabled() is True
+    assert ranking.sizeHint().isValid()
+    assert ranking.minimumSizeHint().isValid()
+
+
+def test_ranking_control_value(qtbot: QtBot) -> None:
+    ranking = Qlementine.RankingControl()
+    qtbot.addWidget(ranking)
+    with qtbot.waitSignal(ranking.valueChanged) as blocker:
+        ranking.setValue(3.5)
+    # rounded to a full star unless half steps are enabled
+    assert blocker.args == [4.0]
+    assert ranking.value() == 4.0
+    with qtbot.waitSignal(ranking.halfStepsEnabledChanged):
+        ranking.setHalfStepsEnabled(True)
+    ranking.setValue(3.5)
+    assert ranking.value() == 3.5
+    # clamped to the maximum
+    ranking.setValue(99)
+    assert ranking.value() == 5.0
+    with qtbot.waitSignal(ranking.maximumChanged):
+        ranking.setMaximum(3)
+    assert ranking.value() == 3.0
+
+
+def test_ranking_control_options(qtbot: QtBot) -> None:
+    ranking = Qlementine.RankingControl()
+    qtbot.addWidget(ranking)
+    with qtbot.waitSignal(ranking.placeholderValueChanged):
+        ranking.setPlaceholderValue(2.0)
+    with qtbot.waitSignal(ranking.readOnlyChanged):
+        ranking.setReadOnly(True)
+    with qtbot.waitSignal(ranking.clearEnabledChanged):
+        ranking.setClearEnabled(False)
+    assert ranking.placeholderValue() == 2.0
+    assert ranking.readOnly() is True
+    assert ranking.clearEnabled() is False
+
+
+# ============================================================
+# Sheet
+# ============================================================
+
+
+def _sheet_buttons(sheet: QtWidgets.QDialog) -> dict[str, QtWidgets.QPushButton]:
+    return {b.text(): b for b in sheet.findChildren(QtWidgets.QPushButton)}
+
+
+def test_sheet_defaults(qapp: QApplication) -> None:
+    sheet = Qlementine.Sheet()
+    assert isinstance(sheet, QtWidgets.QDialog)
+    assert sheet.title() == ""
+    assert sheet.contentWidget() is None
+    assert sheet.primaryButtonText() == ""
+    assert sheet.secondaryButtonText() == ""
+    assert sheet.closeButtonText() == ""
+    assert sheet.primaryButtonEnabled() is True
+    assert sheet.secondaryButtonEnabled() is True
+    assert sheet.primaryButtonClosesSheet() is True
+    assert sheet.secondaryButtonClosesSheet() is True
+    assert sheet.defaultButton() == Qlementine.Sheet.Button.Primary
+    assert sheet.overlayEnabled() is True
+    assert sheet.contentMarginsEnabled() is True
+
+
+def test_sheet_setters_and_signals(qtbot: QtBot) -> None:
+    sheet = Qlementine.Sheet()
+    qtbot.addWidget(sheet)
+    for signal, setter, getter, value in [
+        ("titleChanged", "setTitle", "title", "Title"),
+        ("primaryButtonTextChanged", "setPrimaryButtonText", "primaryButtonText", "OK"),
+        (
+            "secondaryButtonTextChanged",
+            "setSecondaryButtonText",
+            "secondaryButtonText",
+            "Other",
+        ),
+        ("closeButtonTextChanged", "setCloseButtonText", "closeButtonText", "Close"),
+        (
+            "primaryButtonEnabledChanged",
+            "setPrimaryButtonEnabled",
+            "primaryButtonEnabled",
+            False,
+        ),
+        (
+            "secondaryButtonEnabledChanged",
+            "setSecondaryButtonEnabled",
+            "secondaryButtonEnabled",
+            False,
+        ),
+        (
+            "primaryButtonClosesSheetChanged",
+            "setPrimaryButtonClosesSheet",
+            "primaryButtonClosesSheet",
+            False,
+        ),
+        (
+            "secondaryButtonClosesSheetChanged",
+            "setSecondaryButtonClosesSheet",
+            "secondaryButtonClosesSheet",
+            False,
+        ),
+        (
+            "defaultButtonChanged",
+            "setDefaultButton",
+            "defaultButton",
+            Qlementine.Sheet.Button.Close,
+        ),
+        ("overlayEnabledChanged", "setOverlayEnabled", "overlayEnabled", False),
+        (
+            "contentMarginsEnabledChanged",
+            "setContentMarginsEnabled",
+            "contentMarginsEnabled",
+            False,
+        ),
+    ]:
+        with qtbot.waitSignal(getattr(sheet, signal)):
+            getattr(sheet, setter)(value)
+        assert getattr(sheet, getter)() == value
+
+
+def test_sheet_content_widget(qtbot: QtBot) -> None:
+    sheet = Qlementine.Sheet()
+    qtbot.addWidget(sheet)
+    with qtbot.waitSignal(sheet.contentWidgetChanged):
+        sheet.setContentWidget(QtWidgets.QLabel("content"))
+    # the sheet owns its content
+    gc.collect()
+    assert sheet.contentWidget().text() == "content"
+    assert sheet.contentWidget().parent() is sheet
+
+
+def test_sheet_buttons(qtbot: QtBot) -> None:
+    sheet = Qlementine.Sheet()
+    qtbot.addWidget(sheet)
+    sheet.setPrimaryButtonText("OK")
+    sheet.setSecondaryButtonText("Other")
+    sheet.setCloseButtonText("Close")
+    buttons = _sheet_buttons(sheet)
+
+    # the sheet stays open: only the signal is emitted
+    sheet.setPrimaryButtonClosesSheet(False)
+    with qtbot.waitSignal(sheet.primaryButtonClicked):
+        buttons["OK"].click()
+    assert sheet.result() == Qlementine.Sheet.Result.None_.value
+
+    with qtbot.waitSignal(sheet.secondaryButtonClicked):
+        buttons["Other"].click()
+    assert sheet.result() == Qlementine.Sheet.Result.Secondary.value
+
+    with qtbot.waitSignal(sheet.closeButtonClicked):
+        buttons["Close"].click()
+    assert sheet.result() == Qlementine.Sheet.Result.None_.value
+
+    sheet.setPrimaryButtonEnabled(False)
+    assert buttons["OK"].isEnabled() is False
+
+
+def test_sheet_show_message(qtbot: QtBot) -> None:
+    parent = QWidget()
+    qtbot.addWidget(parent)
+    parent.resize(400, 300)
+    parent.show()
+    qtbot.waitExposed(parent)
+    seen: list[tuple[str, list[str]]] = []
+
+    def accept() -> None:
+        # PyQt6 wraps the sheet created by showMessage() as a plain QDialog
+        for widget in QApplication.topLevelWidgets():
+            if isinstance(widget, QtWidgets.QDialog) and widget.isVisible():
+                seen.append((widget.property("title"), sorted(_sheet_buttons(widget))))
+                widget.accept()
+
+    QTimer.singleShot(200, accept)
+    result = Qlementine.Sheet.showMessage(parent, "Title", "Message", "OK", "Cancel")
+    assert result == Qlementine.Sheet.Result.Primary
+    assert seen[0][0] == "Title"
+    assert {"OK", "Cancel"} <= set(seen[0][1])
+
+
+# ============================================================
+# TitleBar
+# ============================================================
+
+
+def _title_bar(qtbot: QtBot) -> Qlementine.TitleBar:
+    """A title bar with a menu button on the left and three buttons on the right."""
+    title_bar = Qlementine.TitleBar()
+    qtbot.addWidget(title_bar)
+    layout = Qlementine.CaptionButtonLayout()
+    layout.left = [Qlementine.CaptionButton.Menu]
+    layout.right = [
+        Qlementine.CaptionButton.Minimize,
+        Qlementine.CaptionButton.Maximize,
+        Qlementine.CaptionButton.Close,
+    ]
+    title_bar.setCaptionButtonLayout(layout)
+    title_bar.setCaptionButtonsVisible(True)
+    title_bar.resize(400, title_bar.sizeHint().height())
+    return title_bar
+
+
+def test_caption_button_layout(qapp: QApplication) -> None:
+    layout = Qlementine.CaptionButtonLayout()
+    assert layout.left == []
+    assert layout.right == []
+    layout.left = [Qlementine.CaptionButton.Close, Qlementine.CaptionButton.Minimize]
+    layout.right = (Qlementine.CaptionButton.Menu,)
+    assert layout.left == [
+        Qlementine.CaptionButton.Close,
+        Qlementine.CaptionButton.Minimize,
+    ]
+    assert layout.right == [Qlementine.CaptionButton.Menu]
+    with pytest.raises(TypeError):
+        layout.left = ["Close"]
+
+
+def test_title_bar_defaults(qapp: QApplication) -> None:
+    title_bar = Qlementine.TitleBar()
+    assert title_bar.title() == ""
+    assert title_bar.contentWidget() is None
+    assert title_bar.titleBarStyle() == Qlementine.TitleBarStyle.Qlementine
+    assert (title_bar.leftInset(), title_bar.rightInset()) == (0, 0)
+    assert title_bar.leadingWidth() == 0
+    assert title_bar.contentAfterLeading() is True
+    assert title_bar.sizeHint().height() == Qlementine.Theme().titleBarHeight
+    assert title_bar.minimumSizeHint().isValid()
+
+
+def test_title_bar_properties(qtbot: QtBot) -> None:
+    title_bar = Qlementine.TitleBar()
+    qtbot.addWidget(title_bar)
+    with qtbot.waitSignal(title_bar.titleChanged):
+        title_bar.setTitle("Window")
+    assert title_bar.title() == "Window"
+    title_bar.setTitleBarStyle(Qlementine.TitleBarStyle.Adwaita)
+    assert title_bar.titleBarStyle() == Qlementine.TitleBarStyle.Adwaita
+    title_bar.setCaptionButtonsVisible(True)
+    with qtbot.waitSignal(title_bar.captionButtonsVisibleChanged):
+        title_bar.setCaptionButtonsVisible(False)
+    assert title_bar.captionButtonsVisible() is False
+    title_bar.setSystemInsets(70, 10)
+    assert (title_bar.leftInset(), title_bar.rightInset()) == (70, 10)
+    title_bar.setLeadingWidth(120)
+    assert title_bar.leadingWidth() == 120
+    title_bar.setContentAfterLeading(False)
+    assert title_bar.contentAfterLeading() is False
+
+
+def test_title_bar_caption_buttons(qtbot: QtBot) -> None:
+    title_bar = _title_bar(qtbot)
+    layout = title_bar.captionButtonLayout()
+    assert layout.left == [Qlementine.CaptionButton.Menu]
+    assert layout.right[-1] == Qlementine.CaptionButton.Close
+
+    close_rect = title_bar.captionButtonRect(Qlementine.CaptionButton.Close)
+    assert not close_rect.isEmpty()
+    assert title_bar.rect().contains(close_rect)
+    assert (
+        title_bar.captionButtonAt(close_rect.center()) == Qlementine.CaptionButton.Close
+    )
+    middle = title_bar.rect().center()
+    assert title_bar.captionButtonAt(middle) is None
+    assert title_bar.isDragArea(middle) is True
+    assert title_bar.isDragArea(close_rect.center()) is False
+
+    # a button that is not in the layout is not displayed
+    layout.left = []
+    title_bar.setCaptionButtonLayout(layout)
+    assert title_bar.captionButtonRect(Qlementine.CaptionButton.Menu).isEmpty()
+
+
+def test_title_bar_hovered_pressed_caption_button(qtbot: QtBot) -> None:
+    title_bar = _title_bar(qtbot)
+    title_bar.setHoveredCaptionButton(Qlementine.CaptionButton.Close)
+    title_bar.setPressedCaptionButton(Qlementine.CaptionButton.Close)
+    title_bar.setHoveredCaptionButton(None)
+    title_bar.setPressedCaptionButton(None)
+    with pytest.raises(TypeError):
+        title_bar.setHoveredCaptionButton("Close")
+
+
+def test_title_bar_signals(qtbot: QtBot) -> None:
+    title_bar = _title_bar(qtbot)
+    title_bar.show()
+    qtbot.waitExposed(title_bar)
+    for signal, button in [
+        (title_bar.closeRequested, Qlementine.CaptionButton.Close),
+        (title_bar.minimizeRequested, Qlementine.CaptionButton.Minimize),
+        (title_bar.maximizeRequested, Qlementine.CaptionButton.Maximize),
+        (title_bar.menuRequested, Qlementine.CaptionButton.Menu),
+    ]:
+        with qtbot.waitSignal(signal):
+            qtbot.mouseClick(
+                title_bar,
+                Qt.MouseButton.LeftButton,
+                pos=title_bar.captionButtonRect(button).center(),
+            )
+    with qtbot.waitSignal(title_bar.doubleClicked):
+        qtbot.mouseDClick(
+            title_bar, Qt.MouseButton.LeftButton, pos=title_bar.rect().center()
+        )
+    assert title_bar.moveRequested is not None
+
+
+def test_title_bar_content_widget_hit_test(qtbot: QtBot) -> None:
+    title_bar = _title_bar(qtbot)
+    title_bar.setContentWidget(QtWidgets.QPushButton("content"))
+    # the title bar owns its content
+    gc.collect()
+    button = title_bar.contentWidget()
+    assert button.text() == "content"
+    title_bar.show()
+    qtbot.waitExposed(title_bar)
+
+    center = button.mapTo(title_bar, button.rect().center())
+    assert title_bar.isDragArea(center) is False
+    title_bar.setHitTestVisible(button, False)
+    assert title_bar.isDragArea(center) is True
+    title_bar.setHitTestVisible(button, True)
+    assert title_bar.isDragArea(center) is False
+
+
+# ============================================================
+# UnifiedWindow
+# ============================================================
+
+
+def test_unified_window_defaults(qapp: QApplication) -> None:
+    window = Qlementine.UnifiedWindow()
+    assert isinstance(window.titleBar(), Qlementine.TitleBar)
+    assert window.centralWidget() is None
+    assert window.statusBar() is None
+    assert window.leadingWidget() is None
+    assert window.contentCornerRadius() == 0
+    assert window.contentInsetEdges() == Qt.Edge.TopEdge | Qt.Edge.LeftEdge
+
+
+def test_unified_window_content(qtbot: QtBot) -> None:
+    window = Qlementine.UnifiedWindow()
+    qtbot.addWidget(window)
+    window.setCentralWidget(QtWidgets.QLabel("central"))
+    window.setLeadingWidget(QtWidgets.QLabel("leading"))
+    window.setStatusBar(QtWidgets.QStatusBar())
+    # the window owns its widgets
+    gc.collect()
+    assert window.centralWidget().text() == "central"
+    assert window.leadingWidget().text() == "leading"
+    assert isinstance(window.statusBar(), QtWidgets.QStatusBar)
+
+    window.setContentCornerRadius(8)
+    assert window.contentCornerRadius() == 8
+    edges = Qt.Edge.TopEdge | Qt.Edge.BottomEdge
+    window.setContentInsetEdges(edges)
+    assert window.contentInsetEdges() == edges
+
+    window.setCentralWidget(None)
+    assert window.centralWidget() is None
+
+
+# ============================================================
+# Painting
+# ============================================================
+
+
+def _make_navigation_view() -> QWidget:
+    view = Qlementine.NavigationView()
+    view.sidebar().addSection("Section")
+    view.addPage(QtWidgets.QLabel("one"), "One")
+    view.addBottomPage(QtWidgets.QLabel("two"), "Two")
+    return view
+
+
+def _make_unified_window() -> QWidget:
+    window = Qlementine.UnifiedWindow()
+    window.titleBar().setTitle("Window")
+    window.setCentralWidget(QtWidgets.QLabel("central"))
+    window.setLeadingWidget(QtWidgets.QLabel("leading"))
+    window.setStatusBar(QtWidgets.QStatusBar())
+    return window
+
+
+def _make_ranking_control() -> QWidget:
+    ranking = Qlementine.RankingControl()
+    ranking.setHalfStepsEnabled(True)
+    ranking.setValue(2.5)
+    return ranking
+
+
+def _make_page_dots() -> QWidget:
+    dots = Qlementine.PageDots()
+    dots.setCount(4)
+    return dots
+
+
+def _make_empty_state() -> QWidget:
+    empty_state = Qlementine.EmptyState()
+    empty_state.setTitle("Nothing here")
+    empty_state.setDescription("Add an item to get started")
+    return empty_state
+
+
+def _make_group_box() -> QWidget:
+    group_box = Qlementine.GroupBox("Title")
+    group_box.setDescription("Description")
+    return group_box
+
+
+def _make_sheet() -> QWidget:
+    sheet = Qlementine.Sheet()
+    sheet.setTitle("Title")
+    sheet.setContentWidget(QtWidgets.QLabel("content"))
+    sheet.setPrimaryButtonText("OK")
+    sheet.setCloseButtonText("Cancel")
+    return sheet
+
+
+@pytest.mark.parametrize(
+    "factory",
+    [
+        _make_empty_state,
+        _make_group_box,
+        Qlementine.IconSelector,
+        Qlementine.LoadingRing,
+        _make_navigation_view,
+        _make_page_dots,
+        lambda: Qlementine.PillButton("Pill"),
+        _make_ranking_control,
+        _make_sheet,
+        lambda: _flow_layout(6)[0],
+        Qlementine.TitleBar,
+        _make_unified_window,
+    ],
+    ids=[
+        "EmptyState",
+        "GroupBox",
+        "IconSelector",
+        "LoadingRing",
+        "NavigationView",
+        "PageDots",
+        "PillButton",
+        "RankingControl",
+        "Sheet",
+        "FlowLayout",
+        "TitleBar",
+        "UnifiedWindow",
+    ],
+)
+def test_paint_new_widgets(qlementine_app: QApplication, qtbot: QtBot, factory) -> None:
+    widget = factory()
+    qtbot.addWidget(widget)
+    widget.resize(400, 300)
+    widget.show()
+    qtbot.waitExposed(widget)
+    assert not widget.grab().isNull()
+    widget.close()

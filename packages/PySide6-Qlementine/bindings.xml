@@ -55,6 +55,8 @@
             <enum-type name="StatusBadge"/>
             <enum-type name="StatusBadgeSize"/>
             <enum-type name="ColorizeMode"/>
+            <enum-type name="TitleBarStyle"/>
+            <enum-type name="CaptionButton"/>
 
             <!-- ====== UTILS BRIDGE ======
                  Wraps namespace-level free functions as static methods
@@ -66,6 +68,7 @@
             <!-- ====== VALUE TYPES ====== -->
 
             <value-type name="IconTheme"/>
+            <value-type name="CaptionButtonLayout"/>
             <value-type name="RadiusesF"/>
             <value-type name="ThemeMeta"/>
             <value-type name="Theme">
@@ -78,6 +81,19 @@
                             %PYARG_0 = %CONVERTTOPYTHON[oclero::qlementine::Theme](cppResult);
                         } else {
                             PyErr_SetString(PyExc_ValueError, "Failed to load theme from JSON path");
+                            return {};
+                        }
+                    </inject-code>
+                </add-function>
+
+                <add-function signature="fromJsonString(const QString&amp; @jsonString@)" return-type="oclero::qlementine::Theme" static="yes">
+                    <inject-code class="target" position="beginning">
+                        auto result = oclero::qlementine::Theme::fromJsonString(%1);
+                        if (result.has_value()) {
+                            oclero::qlementine::Theme cppResult = result.value();
+                            %PYARG_0 = %CONVERTTOPYTHON[oclero::qlementine::Theme](cppResult);
+                        } else {
+                            PyErr_SetString(PyExc_ValueError, "Failed to load theme from JSON string");
                             return {};
                         }
                     </inject-code>
@@ -216,6 +232,149 @@
             </object-type>
 
             <object-type name="Menu"/>
+
+            <object-type name="EmptyState"/>
+
+            <object-type name="FlowLayout">
+                <!-- addItem/itemAt inherit QLayout's ownership glue, which calls a helper
+                     private to PySide6's QtWidgets module: provide it here. -->
+                <inject-code class="native" position="beginning">
+                    static void addLayoutOwnership(QLayout *layout, QLayoutItem *item)
+                    {
+                        Shiboken::AutoDecRef pyParent(%CONVERTTOPYTHON[QLayout *](layout));
+                        Shiboken::AutoDecRef pyChild(%CONVERTTOPYTHON[QLayoutItem *](item));
+                        Shiboken::Object::setParent(pyParent, pyChild);
+                    }
+                </inject-code>
+                <modify-function signature="takeAt(int)">
+                    <modify-argument index="return">
+                        <define-ownership class="target" owner="target"/>
+                    </modify-argument>
+                </modify-function>
+            </object-type>
+
+            <object-type name="GroupBox"/>
+            <object-type name="IconSelector"/>
+            <object-type name="LoadingRing"/>
+
+            <object-type name="NavigationSidebar">
+                <modify-function signature="setHeaderWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+                <modify-function signature="setFooterWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+            </object-type>
+
+            <object-type name="NavigationView">
+                <modify-function signature="addPage(QWidget*,const QString&amp;,const QIcon&amp;,const QString&amp;)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+                <modify-function signature="addBottomPage(QWidget*,const QString&amp;,const QIcon&amp;,const QString&amp;)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+                <modify-function signature="addChildPage(int,QWidget*,const QString&amp;,const QIcon&amp;,const QString&amp;)">
+                    <modify-argument index="2">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+                <modify-function signature="setContentFooterWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+            </object-type>
+
+            <object-type name="PageDots"/>
+            <object-type name="PillButton"/>
+            <object-type name="RankingControl"/>
+
+            <object-type name="Sheet">
+                <enum-type name="Result"/>
+                <enum-type name="Button"/>
+                <modify-function signature="setContentWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+            </object-type>
+
+            <object-type name="TitleBar">
+                <modify-function signature="setContentWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+
+                <!-- std::optional<CaptionButton> is dropped by shiboken; None stands for std::nullopt -->
+                <add-function signature="captionButtonAt(const QPoint&amp; @pos@)const" return-type="PyObject*">
+                    <modify-argument index="return" pyi-type="Optional[PySide6Qlementine.CaptionButton]"/>
+                    <inject-code class="target" position="beginning">
+                        const auto result = %CPPSELF.captionButtonAt(%1);
+                        if (result.has_value()) {
+                            const oclero::qlementine::CaptionButton cppResult = result.value();
+                            %PYARG_0 = %CONVERTTOPYTHON[oclero::qlementine::CaptionButton](cppResult);
+                        } else {
+                            Py_INCREF(Py_None);
+                            %PYARG_0 = Py_None;
+                        }
+                    </inject-code>
+                </add-function>
+                <add-function signature="setHoveredCaptionButton(PyObject* @button@)">
+                    <modify-argument index="1" pyi-type="Optional[PySide6Qlementine.CaptionButton]"/>
+                    <inject-code class="target" position="beginning">
+                        if (%PYARG_1 == Py_None) {
+                            %CPPSELF.setHoveredCaptionButton(std::nullopt);
+                        } else if (%CHECKTYPE[oclero::qlementine::CaptionButton](%PYARG_1)) {
+                            const auto cppButton = %CONVERTTOCPP[oclero::qlementine::CaptionButton](%PYARG_1);
+                            %CPPSELF.setHoveredCaptionButton(cppButton);
+                        } else {
+                            PyErr_SetString(PyExc_TypeError, "setHoveredCaptionButton expects a CaptionButton or None");
+                            return {};
+                        }
+                    </inject-code>
+                </add-function>
+                <add-function signature="setPressedCaptionButton(PyObject* @button@)">
+                    <modify-argument index="1" pyi-type="Optional[PySide6Qlementine.CaptionButton]"/>
+                    <inject-code class="target" position="beginning">
+                        if (%PYARG_1 == Py_None) {
+                            %CPPSELF.setPressedCaptionButton(std::nullopt);
+                        } else if (%CHECKTYPE[oclero::qlementine::CaptionButton](%PYARG_1)) {
+                            const auto cppButton = %CONVERTTOCPP[oclero::qlementine::CaptionButton](%PYARG_1);
+                            %CPPSELF.setPressedCaptionButton(cppButton);
+                        } else {
+                            PyErr_SetString(PyExc_TypeError, "setPressedCaptionButton expects a CaptionButton or None");
+                            return {};
+                        }
+                    </inject-code>
+                </add-function>
+            </object-type>
+
+            <object-type name="UnifiedWindow">
+                <modify-function signature="setCentralWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+                <modify-function signature="setStatusBar(QStatusBar*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+                <modify-function signature="setLeadingWidget(QWidget*)">
+                    <modify-argument index="1">
+                        <define-ownership class="target" owner="c++"/>
+                    </modify-argument>
+                </modify-function>
+            </object-type>
 
         </namespace-type>
     </namespace-type>

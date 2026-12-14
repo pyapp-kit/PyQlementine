@@ -127,3 +127,27 @@ def test_colorize_mode_members():
     cm = Qlementine.ColorizeMode
     assert cm.Colorize is not None
     assert cm.Tint is not None
+
+
+def test_text_role_subtitle():
+    assert Qlementine.TextRole.Subtitle != Qlementine.TextRole.Caption
+
+
+def test_title_bar_style_members():
+    tbs = Qlementine.TitleBarStyle
+    assert tbs.Qlementine != tbs.Adwaita
+
+
+def test_caption_button_members():
+    cb = Qlementine.CaptionButton
+    assert len({cb.Close, cb.Minimize, cb.Maximize, cb.Menu}) == 4
+
+
+def test_sheet_result_members():
+    r = Qlementine.Sheet.Result
+    assert len({r.None_, r.Primary, r.Secondary}) == 3
+
+
+def test_sheet_button_members():
+    b = Qlementine.Sheet.Button
+    assert len({b.None_, b.Primary, b.Secondary, b.Close}) == 4

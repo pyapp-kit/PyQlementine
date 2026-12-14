@@ -11,6 +11,7 @@
 #include <QPainterPath>
 #include <oclero/qlementine/utils/BadgeUtils.hpp>
 #include <oclero/qlementine/utils/ColorUtils.hpp>
+#include <oclero/qlementine/utils/DropShadowUtils.hpp>
 #include <oclero/qlementine/utils/FontUtils.hpp>
 #include <oclero/qlementine/utils/GeometryUtils.hpp>
 #include <oclero/qlementine/utils/IconUtils.hpp>
@@ -51,10 +52,24 @@
 %Include Popover.sip
 %Include PopoverButton.sip
 %Include Menu.sip
+%Include EmptyState.sip
+%Include FlowLayout.sip
+%Include GroupBox.sip
+%Include IconSelector.sip
+%Include LoadingRing.sip
+%Include NavigationSidebar.sip
+%Include NavigationView.sip
+%Include PageDots.sip
+%Include PillButton.sip
+%Include RankingControl.sip
+%Include Sheet.sip
+%Include TitleBar.sip
+%Include UnifiedWindow.sip
 
 // Utility free functions
 %Include BadgeUtils.sip
 %Include ColorUtils.sip
+%Include DropShadowUtils.sip
 %Include FontUtils.sip
 %Include GeometryUtils.sip
 %Include IconUtils.sip

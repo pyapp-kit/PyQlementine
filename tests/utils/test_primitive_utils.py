@@ -346,3 +346,91 @@ def test_draw_icon(qapp):
         w,
     )
     painter.end()
+
+
+def _painted_image(draw) -> QtGui.QImage:
+    image = QtGui.QImage(100, 100, QtGui.QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(QColor(0, 0, 0, 0))
+    painter = QtGui.QPainter(image)
+    draw(painter)
+    painter.end()
+    return image
+
+
+def test_draw_progress_bar_value_rect_vertical(qapp):
+    def draw(orientation):
+        return _painted_image(
+            lambda p: Qlementine.utils.drawProgressBarValueRect(
+                p,
+                QtCore.QRect(0, 0, 100, 100),
+                QColor(0, 128, 255),
+                0.0,
+                100.0,
+                50.0,
+                0.0,
+                False,
+                orientation,
+            )
+        )
+
+    horizontal = draw(Qt.Orientation.Horizontal)
+    vertical = draw(Qt.Orientation.Vertical)
+    # horizontal fills the left half, vertical fills the top half
+    assert horizontal.pixelColor(25, 75).alpha() > 0
+    assert horizontal.pixelColor(75, 25).alpha() == 0
+    assert vertical.pixelColor(75, 25).alpha() > 0
+    assert vertical.pixelColor(25, 75).alpha() == 0
+
+
+def test_draw_slider_tick_marks_vertical(qapp):
+    def draw(*extra):
+        return _painted_image(
+            lambda p: Qlementine.utils.drawSliderTickMarks(
+                p,
+                QtCore.QRect(10, 10, 80, 80),
+                QColor(0, 0, 0),
+                0,
+                10,
+                1,
+                1,
+                1,
+                5,
+                *extra,
+            )
+        )
+
+    assert draw() == draw(Qt.Orientation.Horizontal, False)
+    assert draw() != draw(Qt.Orientation.Vertical)
+    draw(Qt.Orientation.Vertical, True)
+
+
+def test_get_trapezoid_tab_path(qapp):
+    rect = QtCore.QRect(0, 0, 80, 30)
+    path = Qlementine.utils.getTrapezoidTabPath(rect, 6.0, 4.0)
+    assert isinstance(path, QtGui.QPainterPath)
+    assert not path.isEmpty()
+    assert path.contains(QtCore.QPointF(40, 15))
+    # the sides are slanted: the top corners are outside of the path
+    assert not path.contains(QtCore.QPointF(1, 1))
+
+
+def test_draw_tab_from_path(qapp):
+    path = Qlementine.utils.getTrapezoidTabPath(QtCore.QRect(10, 10, 80, 30), 6.0, 4.0)
+    image = _painted_image(
+        lambda p: Qlementine.utils.drawTab(p, path, QColor(200, 0, 0), True)
+    )
+    assert image.pixelColor(50, 25) == QColor(200, 0, 0)
+
+
+def test_draw_tab_shadow_from_path(qapp):
+    path = Qlementine.utils.getTrapezoidTabPath(QtCore.QRect(10, 10, 80, 30), 6.0, 4.0)
+    image = _painted_image(
+        lambda p: Qlementine.utils.drawTabShadow(p, path, QColor(0, 0, 0))
+    )
+    assert image != _painted_image(lambda p: None)
+
+
+def test_make_close_button_pixmap(qapp):
+    pixmap = Qlementine.utils.makeCloseButtonPixmap(QSize(16, 16), QColor(0, 0, 0))
+    assert isinstance(pixmap, QtGui.QPixmap)
+    assert not pixmap.isNull()

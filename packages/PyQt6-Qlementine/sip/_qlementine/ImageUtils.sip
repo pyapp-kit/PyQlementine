@@ -24,9 +24,6 @@ double getImageAspectRatio(const QString& path);
 QImage getExtendedImage(const QPixmap& input, int padding);
 QImage getExtendedImage(const QImage& input, int padding);
 QPixmap getBlurredPixmap(const QPixmap& input, double blurRadius);
-QPixmap getDropShadowPixmap(const QPixmap& input, double blurRadius, const QColor& color = QColor(0, 0, 0));
-QPixmap getDropShadowPixmap(const QSize& size, double borderRadius, double blurRadius, const QColor& color = QColor(0, 0, 0));
-int blurRadiusNecessarySpace(double blurRadius);
 
 };
 };

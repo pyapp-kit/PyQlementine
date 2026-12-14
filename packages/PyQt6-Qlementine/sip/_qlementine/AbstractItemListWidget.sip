@@ -31,7 +31,7 @@ public:
     void setItemsShouldExpand(bool expand);
 
     int addItem(const QString& text, const QIcon& icon = QIcon(), const QString& badge = QString(), const QVariant& itemData = QVariant());
-    void removeItem(int index);
+    virtual void removeItem(int index);
     int findItemIndex(const QVariant& itemData) const;
 
     void setItemData(int index, const QVariant& text);
@@ -49,6 +49,8 @@ public:
     void setItemEnabled(int index, bool enabled);
     bool isItemEnabled(int index) const;
 
+    bool hasKeyboardFocus() const;
+
 public slots:
     void moveToNextItem();
     void moveToPreviousItem();
@@ -62,8 +64,12 @@ signals:
 
 
 protected:
-    int itemAtPos(const QPoint& pos) const;
+    virtual int itemAtPos(const QPoint& pos) const;
     void setPressedIndex(int index, bool updateAnims = true);
+    int focusedIndex() const;
+    int pressedIndex() const;
+    void updateFocusFrame();
+    virtual bool canSelectItem(int index) const;
 
     virtual void mousePressEvent(QMouseEvent* e);
     virtual void mouseMoveEvent(QMouseEvent* e);
@@ -75,6 +81,7 @@ protected:
     virtual void paintEvent(QPaintEvent* e);
     virtual void resizeEvent(QResizeEvent* e);
     virtual void focusInEvent(QFocusEvent* e);
+    virtual void focusOutEvent(QFocusEvent* e);
     virtual void showEvent(QShowEvent* e);
     virtual void changeEvent(QEvent* e);
 };

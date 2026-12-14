@@ -43,6 +43,17 @@ public:
     }
 %End
 
+    static Theme fromJsonString(const QString& jsonString);
+%MethodCode
+    auto result = oclero::qlementine::Theme::fromJsonString(*a0);
+    if (result.has_value()) {
+        sipRes = new oclero::qlementine::Theme(std::move(result.value()));
+    } else {
+        PyErr_SetString(PyExc_ValueError, "Failed to load theme from JSON string");
+        sipIsErr = 1;
+    }
+%End
+
     static Theme fromJsonDoc(const QJsonDocument& jsonDoc);
 %MethodCode
     auto result = oclero::qlementine::Theme::fromJsonDoc(*a0);
@@ -56,6 +67,9 @@ public:
 
     static Theme makeLight();
     static Theme makeDark();
+    static Theme makeLegacyDark();
+
+    Theme withAccentColor(const QColor& accentColor) const;
 
     QJsonDocument toJson() const;
 
@@ -149,6 +163,9 @@ public:
     QColor borderColorDisabled;
     QColor borderColorTransparent;
 
+    QColor titleBarForegroundColor;
+    QColor titleBarBorderColor;
+
     QColor semiTransparentColor1;
     QColor semiTransparentColor2;
     QColor semiTransparentColor3;
@@ -187,6 +204,7 @@ public:
     QSize iconSizeMedium;
     QSize iconSizeLarge;
     QSize iconSizeExtraSmall;
+    double iconBoldness;
     int sliderTickSize;
     int sliderTickSpacing;
     int sliderTickThickness;
@@ -199,6 +217,7 @@ public:
     int tabBarPaddingTop;
     int tabBarTabMaxWidth;
     int tabBarTabMinWidth;
+    int titleBarHeight;
 
     bool fontSizeWasOverriden;
     bool fontSizeMonospaceWasOverriden;
