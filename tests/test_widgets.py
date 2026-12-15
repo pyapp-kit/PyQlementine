@@ -1335,6 +1335,13 @@ def test_item_list_can_select_item_override(qapp: QApplication) -> None:
     sc.updateFocusFrame()
 
 
+def test_item_list_focus_out_event_declared() -> None:
+    # on Windows, sip binds protected methods of an abstract class on its subclasses
+    cls = Qlementine.SegmentedControl
+    owner = next(c for c in cls.__mro__ if "focusOutEvent" in vars(c))
+    assert issubclass(owner, Qlementine.AbstractItemListWidget)
+
+
 # ============================================================
 # EmptyState
 # ============================================================
@@ -2266,7 +2273,6 @@ def test_subclass_super_paint_event(qlementine_app: QApplication, cls, setup) ->
 
 # protected event handlers that upstream overrides in 1.6
 _EVENT_HANDLERS = {
-    "AbstractItemListWidget": "focusOutEvent",
     "EmptyState": "childEvent",
     "GroupBox": "changeEvent resizeEvent showEvent",
     "LoadingRing": "hideEvent paintEvent showEvent",
