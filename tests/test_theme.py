@@ -387,4 +387,8 @@ def test_theme_manager_use_system_accent_color(qtbot: QtBot) -> None:
 
 def test_theme_manager_system_color_scheme(qapp: QApplication) -> None:
     assert isinstance(ThemeManager.systemColorScheme(), Qt.ColorScheme)
-    assert ThemeManager().systemColorSchemeChanged is not None
+    manager = ThemeManager()
+    received: list[Qt.ColorScheme] = []
+    manager.systemColorSchemeChanged.connect(received.append)
+    manager.systemColorSchemeChanged.emit(Qt.ColorScheme.Dark)
+    assert received == [Qt.ColorScheme.Dark]

@@ -43,6 +43,9 @@ signals:
     void themeCountChanged();
     void useSystemAccentColorChanged();
     void systemColorSchemeChanged(Qt::ColorScheme colorScheme);
+
+protected:
+    virtual bool eventFilter(QObject* watched, QEvent* event);
 };
 
 };

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gc
+import weakref
 from typing import TYPE_CHECKING
 
 import pytest
@@ -17,6 +18,8 @@ from _qt_compat import (
     QPointF,
     QSize,
     Qt,
+    QtCore,
+    QtGui,
     QTimer,
     QtWidgets,
     QWidget,
@@ -1391,6 +1394,7 @@ def test_flow_layout_defaults(qapp: QApplication) -> None:
     assert layout.horizontalSpacing() == -1
     assert layout.verticalSpacing() == -1
     assert layout.hasHeightForWidth() is True
+    assert layout.expandingDirections() == Qt.Orientation(0)
     assert layout.itemAt(0) is None
 
 
@@ -1421,6 +1425,19 @@ def test_flow_layout_item_at_take_at(qtbot: QtBot) -> None:
     assert item.widget().objectName() == "f0"
     assert layout.count() == 2
     assert layout.itemAt(0).widget().objectName() == "f1"
+
+
+def test_flow_layout_take_at_returns_ownership(qapp: QApplication) -> None:
+    class Spacer(QtWidgets.QSpacerItem): ...
+
+    layout = Qlementine.FlowLayout()
+    layout.addItem(Spacer(10, 10))
+    gc.collect()
+    ref = weakref.ref(layout.itemAt(0))
+    assert ref() is not None  # kept alive by the layout
+    layout.takeAt(0)
+    gc.collect()
+    assert ref() is None
 
 
 def test_flow_layout_add_item(qtbot: QtBot) -> None:
@@ -1920,10 +1937,12 @@ def test_sheet_show_message(qtbot: QtBot) -> None:
                 widget.accept()
 
     QTimer.singleShot(200, accept)
-    result = Qlementine.Sheet.showMessage(parent, "Title", "Message", "OK", "Cancel")
+    result = Qlementine.Sheet.showMessage(
+        parent, "Title", "Message", "OK", "Cancel", "Other", Qt.TextFormat.PlainText
+    )
     assert result == Qlementine.Sheet.Result.Primary
     assert seen[0][0] == "Title"
-    assert {"OK", "Cancel"} <= set(seen[0][1])
+    assert {"OK", "Cancel", "Other"} <= set(seen[0][1])
 
 
 # ============================================================
@@ -2038,17 +2057,34 @@ def test_title_bar_signals(qtbot: QtBot) -> None:
         (title_bar.maximizeRequested, Qlementine.CaptionButton.Maximize),
         (title_bar.menuRequested, Qlementine.CaptionButton.Menu),
     ]:
-        with qtbot.waitSignal(signal):
+        with qtbot.waitSignal(signal) as blocker:
             qtbot.mouseClick(
                 title_bar,
                 Qt.MouseButton.LeftButton,
                 pos=title_bar.captionButtonRect(button).center(),
             )
+    # menuRequested has the global position of the menu
+    assert isinstance(blocker.args[0], QPoint)
     with qtbot.waitSignal(title_bar.doubleClicked):
         qtbot.mouseDClick(
             title_bar, Qt.MouseButton.LeftButton, pos=title_bar.rect().center()
         )
-    assert title_bar.moveRequested is not None
+
+
+def test_title_bar_move_requested(qtbot: QtBot) -> None:
+    title_bar = _title_bar(qtbot)
+    start = QPointF(title_bar.rect().center())
+    end = start + QPointF(QApplication.startDragDistance() + 5, 0)
+    left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+    with qtbot.waitSignal(title_bar.moveRequested):
+        for type_, pos, button in [
+            (QtCore.QEvent.Type.MouseButtonPress, start, left),
+            (QtCore.QEvent.Type.MouseMove, end, none),
+        ]:
+            event = QtGui.QMouseEvent(
+                type_, pos, pos, button, left, Qt.KeyboardModifier.NoModifier
+            )
+            QApplication.sendEvent(title_bar, event)
 
 
 def test_title_bar_content_widget_hit_test(qtbot: QtBot) -> None:
@@ -2226,3 +2262,43 @@ def test_subclass_super_paint_event(qlementine_app: QApplication, cls, setup) ->
         widget.resize(120, 40)
         images.append(widget.grab().toImage())
     assert images[0] == images[1]
+
+
+# protected event handlers that upstream overrides in 1.6
+_EVENT_HANDLERS = {
+    "AbstractItemListWidget": "focusOutEvent",
+    "EmptyState": "childEvent",
+    "GroupBox": "changeEvent resizeEvent showEvent",
+    "LoadingRing": "hideEvent paintEvent showEvent",
+    "NavigationSidebar": "event keyPressEvent mouseReleaseEvent paintEvent wheelEvent",
+    "NavigationView": "eventFilter resizeEvent showEvent",
+    "PageDots": "focusInEvent focusOutEvent keyPressEvent mousePressEvent paintEvent",
+    "PillButton": "paintEvent",
+    "Popover": "changeEvent",
+    "RankingControl": (
+        "focusInEvent focusOutEvent keyPressEvent leaveEvent mouseMoveEvent "
+        "mousePressEvent paintEvent"
+    ),
+    "Sheet": "changeEvent eventFilter hideEvent paintEvent resizeEvent showEvent",
+    "ThemeManager": "eventFilter",
+    "TitleBar": (
+        "event leaveEvent mouseDoubleClickEvent mouseMoveEvent mousePressEvent "
+        "mouseReleaseEvent paintEvent resizeEvent"
+    ),
+    "UnifiedWindow": "event paintEvent",
+}
+
+
+@pytest.mark.parametrize("name", _EVENT_HANDLERS)
+def test_event_handlers_declared(name: str) -> None:
+    """Handlers must be bound on the class itself.
+
+    Otherwise `super().<handler>()` in a Python subclass skips the C++ override.
+    """
+    cls = getattr(Qlementine, name)
+    missing = [
+        handler
+        for handler in _EVENT_HANDLERS[name].split()
+        if getattr(cls, handler) and handler not in vars(cls)
+    ]
+    assert not missing
