@@ -29,6 +29,11 @@ public:
     int currentThemeIndex() const;
     void setCurrentThemeIndex(int index);
 
+    bool useSystemAccentColor() const;
+    void setUseSystemAccentColor(bool useSystemAccentColor);
+
+    static Qt::ColorScheme systemColorScheme();
+
 public slots:
     void setNextTheme();
     void setPreviousTheme();
@@ -36,6 +41,11 @@ public slots:
 signals:
     void currentThemeChanged();
     void themeCountChanged();
+    void useSystemAccentColorChanged();
+    void systemColorSchemeChanged(Qt::ColorScheme colorScheme);
+
+protected:
+    virtual bool eventFilter(QObject* watched, QEvent* event);
 };
 
 };

@@ -44,6 +44,7 @@ public:
     const Theme& theme() const;
     void setTheme(const Theme& theme);
     void setThemeJsonPath(const QString& jsonPath);
+    void setThemeJsonString(const QString& jsonString);
 
     bool animationsEnabled() const;
     void setAnimationsEnabled(bool enabled);
@@ -52,6 +53,9 @@ public:
 
     void setAutoIconColor(AutoIconColor autoIconColor);
     AutoIconColor autoIconColor() const;
+
+    void setToolTipMatchesTheme(bool enabled);
+    bool toolTipMatchesTheme() const;
 
     static void setAutoIconColor(QWidget* widget, AutoIconColor autoIconColor);
     static AutoIconColor autoIconColor(const QWidget* widget);

@@ -127,6 +127,9 @@ signals:
     void pressed();
     void released();
     void manualPositionRequested();
+
+protected:
+    virtual void changeEvent(QEvent* e);
 };
 
 };

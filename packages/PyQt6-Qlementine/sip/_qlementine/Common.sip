@@ -79,6 +79,7 @@ enum class TextRole
     H3,
     H4,
     H5,
+    Subtitle,
 };
 
 enum class ColorMode

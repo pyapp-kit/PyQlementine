@@ -302,6 +302,31 @@ class PyQt6Qlementinemod(PyQtBindings):
             resource_file = os.path.join(repo_root, qrc)
             self.builder_settings.append("RESOURCES += " + resource_file)
 
+        # Platform-specific window backend and system accent color.
+        utils = os.path.join(repo_root, "qlementine", "lib", "src", "utils")
+        window = os.path.join(utils, "window")
+        if sys.platform == "darwin":
+            self.sources += [
+                os.path.join(utils, "SystemAccentColor.mm"),
+                os.path.join(window, "MacWindowBackend.mm"),
+            ]
+            self.builder_settings.append("LIBS += -framework AppKit")
+            self.builder_settings.append("QMAKE_OBJECTIVE_CFLAGS += -fobjc-arc")
+        else:
+            self.sources.append(os.path.join(utils, "SystemAccentColor.cpp"))
+            if sys.platform == "win32":
+                self.sources.append(os.path.join(window, "WinWindowBackend.cpp"))
+                self.builder_settings.append(
+                    "LIBS += -ldwmapi -luser32 -lshell32 -ladvapi32"
+                )
+            else:
+                # QtDBus and xcb are optional upstream; built without them.
+                self.headers.append(os.path.join(window, "LinuxButtonLayout.hpp"))
+                self.sources += [
+                    os.path.join(window, "LinuxButtonLayout.cpp"),
+                    os.path.join(window, "LinuxWindowBackend.cpp"),
+                ]
+
         self.builder_settings.append("CONFIG += c++17")
         if sys.platform == "win32":
             self.builder_settings.append("QMAKE_CXXFLAGS += /std:c++17 /W0")

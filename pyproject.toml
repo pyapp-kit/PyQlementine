@@ -51,7 +51,9 @@ test-command = [
 	"yum install -y epel-release",
 	"yum install -y libxkbcommon-x11 xcb-util-cursor xcb-util-wm xcb-util-keysyms xorg-x11-server-Xvfb",
 	"uv pip install pytest-xvfb",
-	"pytest {project}/tests -v",
+	# pytest-xvfb defaults to a 16-bit display, which has no visual for translucent
+	# windows and where QPixmap.fill(transparent) drops the device pixel ratio.
+	"pytest {project}/tests -v -o xvfb_colordepth=24",
 ]
 
 [tool.cibuildwheel.macos]

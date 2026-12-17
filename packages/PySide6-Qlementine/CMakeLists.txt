@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
 project(PySide6Qlementine LANGUAGES CXX)
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -66,24 +69,37 @@ set(QLEMENTINE_HEADERS
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/ColorButton.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/ColorEditor.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/CommandLinkButton.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/EmptyState.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/Expander.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/GroupBox.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/IconSelector.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/IconWidget.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/Label.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/LineEdit.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/LoadingRing.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/LoadingSpinner.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/Menu.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/NavigationBar.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/NavigationSidebar.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/NavigationView.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/NotificationBadge.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/PageDots.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/PillButton.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/PlainTextEdit.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/Popover.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/PopoverButton.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/RankingControl.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/RoundedFocusFrame.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/SegmentedControl.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/Sheet.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/StatusBadgeWidget.hpp
     ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/Switch.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/TitleBar.hpp
+    ${QLEMENTINE_INCLUDE}/oclero/qlementine/widgets/UnifiedWindow.hpp
     # Internal headers with Q_OBJECT
     ${QLEMENTINE_PRIVATE_INCLUDE}/style/eventFilters/DestructionEventFilter.hpp
     ${QLEMENTINE_PRIVATE_INCLUDE}/style/eventFilters/WidgetWithFocusFrameEventFilter.hpp
+    ${QLEMENTINE_PRIVATE_INCLUDE}/utils/SystemAccentColor.hpp
 )
 
 qt_add_library(qlementine_static STATIC
@@ -101,6 +117,7 @@ qt_add_library(qlementine_static STATIC
     ${QLEMENTINE_SRC}/src/tools/ThemeEditor.cpp
     ${QLEMENTINE_SRC}/src/utils/BadgeUtils.cpp
     ${QLEMENTINE_SRC}/src/utils/ColorUtils.cpp
+    ${QLEMENTINE_SRC}/src/utils/DropShadowUtils.cpp
     ${QLEMENTINE_SRC}/src/utils/FontUtils.cpp
     ${QLEMENTINE_SRC}/src/utils/GeometryUtils.cpp
     ${QLEMENTINE_SRC}/src/utils/IconUtils.cpp
@@ -112,33 +129,73 @@ qt_add_library(qlementine_static STATIC
     ${QLEMENTINE_SRC}/src/utils/StateUtils.cpp
     ${QLEMENTINE_SRC}/src/utils/StyleUtils.cpp
     ${QLEMENTINE_SRC}/src/utils/WidgetUtils.cpp
+    ${QLEMENTINE_SRC}/src/utils/window/WindowBackend.cpp
     ${QLEMENTINE_SRC}/src/widgets/AboutDialog.cpp
     ${QLEMENTINE_SRC}/src/widgets/AbstractItemListWidget.cpp
     ${QLEMENTINE_SRC}/src/widgets/Action.cpp
     ${QLEMENTINE_SRC}/src/widgets/ActionButton.cpp
+    ${QLEMENTINE_SRC}/src/widgets/AdwaitaTitleBarRenderer.cpp
     ${QLEMENTINE_SRC}/src/widgets/ColorButton.cpp
     ${QLEMENTINE_SRC}/src/widgets/ColorEditor.cpp
     ${QLEMENTINE_SRC}/src/widgets/CommandLinkButton.cpp
+    ${QLEMENTINE_SRC}/src/widgets/EmptyState.cpp
     ${QLEMENTINE_SRC}/src/widgets/Expander.cpp
+    ${QLEMENTINE_SRC}/src/widgets/FlowLayout.cpp
+    ${QLEMENTINE_SRC}/src/widgets/GroupBox.cpp
+    ${QLEMENTINE_SRC}/src/widgets/IconSelector.cpp
     ${QLEMENTINE_SRC}/src/widgets/IconWidget.cpp
     ${QLEMENTINE_SRC}/src/widgets/Label.cpp
     ${QLEMENTINE_SRC}/src/widgets/LineEdit.cpp
+    ${QLEMENTINE_SRC}/src/widgets/LoadingRing.cpp
     ${QLEMENTINE_SRC}/src/widgets/LoadingSpinner.cpp
     ${QLEMENTINE_SRC}/src/widgets/Menu.cpp
     ${QLEMENTINE_SRC}/src/widgets/NavigationBar.cpp
+    ${QLEMENTINE_SRC}/src/widgets/NavigationSidebar.cpp
+    ${QLEMENTINE_SRC}/src/widgets/NavigationView.cpp
     ${QLEMENTINE_SRC}/src/widgets/NotificationBadge.cpp
+    ${QLEMENTINE_SRC}/src/widgets/PageDots.cpp
+    ${QLEMENTINE_SRC}/src/widgets/PillButton.cpp
     ${QLEMENTINE_SRC}/src/widgets/PlainTextEdit.cpp
     ${QLEMENTINE_SRC}/src/widgets/Popover.cpp
     ${QLEMENTINE_SRC}/src/widgets/PopoverButton.cpp
+    ${QLEMENTINE_SRC}/src/widgets/QlementineTitleBarRenderer.cpp
+    ${QLEMENTINE_SRC}/src/widgets/RankingControl.cpp
     ${QLEMENTINE_SRC}/src/widgets/RoundedFocusFrame.cpp
     ${QLEMENTINE_SRC}/src/widgets/SegmentedControl.cpp
+    ${QLEMENTINE_SRC}/src/widgets/Sheet.cpp
     ${QLEMENTINE_SRC}/src/widgets/StatusBadgeWidget.cpp
     ${QLEMENTINE_SRC}/src/widgets/Switch.cpp
+    ${QLEMENTINE_SRC}/src/widgets/TitleBar.cpp
+    ${QLEMENTINE_SRC}/src/widgets/UnifiedWindow.cpp
     # Qt resources
     ${QLEMENTINE_SRC}/resources/qlementine.qrc
     ${QLEMENTINE_SRC}/resources/qlementine_font_inter.qrc
     ${QLEMENTINE_SRC}/resources/qlementine_font_roboto.qrc
 )
+# Platform-specific window backend and system accent color
+set(QLEMENTINE_UTILS_SRC "${QLEMENTINE_SRC}/src/utils")
+if(APPLE)
+    target_sources(qlementine_static PRIVATE
+        ${QLEMENTINE_UTILS_SRC}/SystemAccentColor.mm
+        ${QLEMENTINE_UTILS_SRC}/window/MacWindowBackend.mm
+    )
+    target_link_libraries(qlementine_static PRIVATE "-framework AppKit")
+    target_compile_options(qlementine_static PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+elseif(WIN32)
+    target_sources(qlementine_static PRIVATE
+        ${QLEMENTINE_UTILS_SRC}/SystemAccentColor.cpp
+        ${QLEMENTINE_UTILS_SRC}/window/WinWindowBackend.cpp
+    )
+    target_link_libraries(qlementine_static PRIVATE dwmapi user32 shell32 advapi32)
+else()
+    # QtDBus and xcb are optional upstream; built without them.
+    target_sources(qlementine_static PRIVATE
+        ${QLEMENTINE_UTILS_SRC}/SystemAccentColor.cpp
+        ${QLEMENTINE_UTILS_SRC}/window/LinuxButtonLayout.cpp
+        ${QLEMENTINE_UTILS_SRC}/window/LinuxButtonLayout.hpp
+        ${QLEMENTINE_UTILS_SRC}/window/LinuxWindowBackend.cpp
+    )
+endif()
 target_include_directories(qlementine_static
     PUBLIC ${QLEMENTINE_INCLUDE} ${QLEMENTINE_EXPORT_INCLUDE}
     PRIVATE ${QLEMENTINE_PRIVATE_INCLUDE}
@@ -159,30 +216,44 @@ set(WRAPPER_SOURCES
     ${GENERATED_DIR}/oclero_qlementine_aboutdialog_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_abstractitemlistwidget_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_actionbutton_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_captionbuttonlayout_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_colorbutton_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_coloreditor_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_commandlinkbutton_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_emptystate_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_expander_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_flowlayout_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_groupbox_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_iconselector_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_icontheme_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_iconwidget_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_label_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_lineedit_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_loadingring_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_loadingspinner_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_menu_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_navigationbar_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_navigationsidebar_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_navigationview_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_notificationbadge_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_pagedots_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_pillbutton_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_plaintextedit_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_popover_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_popoverbutton_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_qlementinestyle_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_radiusesf_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_rankingcontrol_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_roundedfocusframe_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_segmentedcontrol_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_sheet_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_statusbadgewidget_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_switch_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_theme_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_thememanager_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_thememeta_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_titlebar_wrapper.cpp
+    ${GENERATED_DIR}/oclero_qlementine_unifiedwindow_wrapper.cpp
     ${GENERATED_DIR}/oclero_qlementine_utilsbridge_wrapper.cpp
 )
 

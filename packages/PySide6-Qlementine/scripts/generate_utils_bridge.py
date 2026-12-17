@@ -21,6 +21,7 @@ OUTPUT = Path(__file__).resolve().parents[1] / "UtilsBridge.hpp"
 _UTILS_SIP_FILES = {
     "BadgeUtils.sip",
     "ColorUtils.sip",
+    "DropShadowUtils.sip",
     "FontUtils.sip",
     "GeometryUtils.sip",
     "IconUtils.sip",
